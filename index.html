@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeedSigner Dice → Seed Phrase Walkthrough</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --card: #1a2332;
+    --border: #2d3a4f;
+    --accent: #3b82f6;
+    --accent-dim: #1e40af;
+    --green: #22c55e;
+    --green-bg: #14532d;
+    --yellow: #eab308;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 1.5rem;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: 0.25rem; color: #fff; }
+  .subtitle { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.95rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 0;
+  }
+  .card h2 {
+    font-size: 1.05rem;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .step-num {
+    background: var(--accent-dim);
+    color: #fff;
+    width: 1.6rem; height: 1.6rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .dice-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 6px;
+    margin: 0.75rem 0;
+  }
+  .dice-grid input {
+    width: 100%;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 600;
+    padding: 0.4rem 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #0f172a;
+    color: var(--yellow);
+    font-family: var(--mono);
+  }
+  .dice-grid input:focus {
+    outline: 2px solid var(--accent);
+    border-color: var(--accent);
+  }
+  .dice-grid input.invalid { border-color: #ef4444; color: #f87171; }
+  .controls {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+    align-items: center;
+  }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  button:hover { background: #2563eb; }
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  button.secondary:hover { border-color: var(--accent); color: var(--text); }
+  .mono-box {
+    font-family: var(--mono);
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    word-break: break-all;
+    font-size: 0.9rem;
+    color: var(--green);
+    margin-top: 0.5rem;
+  }
+  .label { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+  .result-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 0.5rem;
+    align-items: start;
+    margin: 0.6rem 0;
+  }
+  .result-row .label { padding-top: 0.6rem; }
+  .words { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+  .word {
+    background: var(--green-bg);
+    color: var(--green);
+    border: 1px solid #166534;
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .word span { color: var(--muted); font-weight: 400; margin-right: 0.3rem; font-size: 0.75rem; }
+  .note {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    background: #0f172a;
+    border-radius: 6px;
+    border-left: 3px solid var(--accent);
+  }
+  .warn { border-left-color: var(--yellow); color: #fcd34d; }
+  .status { font-size: 0.85rem; margin-left: auto; }
+  .status.ok { color: var(--green); }
+  .status.bad { color: #f87171; }
+  footer {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .byte-grid { display: flex; flex-wrap: wrap; gap: 4px; margin: 0.4rem 0; }
+  .byte-cell {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 4px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    min-width: 2.4rem;
+    text-align: center;
+  }
+  .byte-cell .hex { color: var(--green); font-weight: 600; }
+  .byte-cell .bin { color: var(--muted); font-size: 0.7rem; display: block; margin-top: 2px; }
+  .cs-highlight { background: #4c1d95 !important; border-color: #a78bfa !important; }
+  .cs-highlight .hex { color: #e9d5ff !important; }
+  .bit-block {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.6;
+    word-break: break-all;
+    letter-spacing: 0.02em;
+  }
+  .bit-block .csbit { color: #f0abfc; background: #4c1d95; padding: 0 1px; border-radius: 2px; }
+  .group-label { font-size: 0.75rem; color: var(--muted); margin: 0.5rem 0 0.25rem; }
+  .eleven-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 6px;
+    margin-top: 0.5rem;
+  }
+  .eleven-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 0.45rem 0.55rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+  .eleven-card .num { color: var(--muted); font-size: 0.7rem; }
+  .eleven-card .bits { color: #94a3b8; letter-spacing: 0.05em; }
+  .eleven-card .eq { color: var(--muted); font-weight: 400; }
+  .eleven-card .idx { color: var(--yellow); font-weight: 600; }
+  .eleven-card .w { color: var(--green); font-weight: 700; margin-top: 2px; }
+  .arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 2rem;
+    color: var(--muted);
+    font-size: 1.25rem;
+    margin: 0;
+    line-height: 1;
+    user-select: none;
+  }
+  .byte-a { background: #14532d !important; border-color: #22c55e !important; }
+  .byte-a .hex { color: #86efac !important; }
+  .byte-a .bin { color: #bbf7d0 !important; }
+  .byte-b { background: #1e3a5f !important; border-color: #3b82f6 !important; }
+  .byte-b .hex { color: #93c5fd !important; }
+  .byte-b .bin { color: #bfdbfe !important; }
+  .bit-a { color: #86efac; }
+  .bit-b { color: #93c5fd; }
+  .partition-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-top: 0.75rem;
+    align-items: flex-end;
+  }
+  .bit-group {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    position: relative;
+    padding-top: 0.85rem;
+  }
+  .bit-group .obracket {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 0.55rem;
+    border: 1.5px solid #64748b;
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+  }
+  .bit-group .gnum {
+    position: absolute;
+    top: -0.15rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.62rem;
+    color: #94a3b8;
+    background: #0f172a;
+    padding: 0 3px;
+    line-height: 1;
+  }
+  .bit-group .bit-a { color: #86efac; }
+  .bit-group .bit-b { color: #93c5fd; }
+  .bit-group .csbit {
+    color: #f0abfc;
+    background: #4c1d95;
+    padding: 0 1px;
+    border-radius: 2px;
+  }
+  @media (max-width: 640px) {
+    .dice-grid { grid-template-columns: repeat(5, 1fr); }
+    .result-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>How SeedSigner turns dice rolls into a seed phrase</h1>
+<p class="subtitle">Interactive walkthrough of the algorithm used by SeedSigner for 50 dice rolls → 12-word BIP-39 mnemonic. Everything runs locally in your browser.</p>
+
+<div class="note warn">This page is for education and verification of the algorithm only.</div>
+<br>
+
+<div class="card">
+  <h2><span class="step-num">1</span> Roll a 6-sided dice 50 times</h2>
+  <p style="font-size:0.9rem;color:var(--muted);margin-bottom:0.5rem;">Official example is pre-filled. Change any value — everything below updates live.</p>
+  <div class="dice-grid" id="diceGrid"></div>
+  <div class="controls">
+    <button onclick="resetExample()">Reset to official example</button>
+    <button class="secondary" onclick="randomize()">Randomize (demo only)</button>
+    <button class="secondary" onclick="clearAll()">Clear all</button>
+    <span class="status" id="rollStatus"></span>
+  </div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">2</span> Concatenate the 50 roll values into 1 string</h2>
+  <div class="mono-box" id="rollString">—</div>
+  <div class="note">Length: <strong id="rollLen">0</strong> / 50</div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">3</span> (SHA-256) Hash the string</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">SeedSigner hashes the string as UTF-8 text.</p>
+  <div class="note" style="margin-bottom:0.75rem;">
+    Input mode: <strong style="color:var(--yellow)">TEXT</strong> ·
+    <code>SHA-256( UTF-8 bytes of the digit string )</code><br>
+    Same as: <code>hashlib.sha256(roll_data.encode()).digest()</code>
+  </div>
+  <div class="result-row">
+    <div class="label">Full 32-byte digest</div>
+    <div class="mono-box" id="fullHash">—</div>
+  </div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">4</span> Truncate for entropy</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">
+    Keep only the <strong>first 16 bytes</strong> of the hash from Step 3. These raw bytes are the entropy.
+  </p>
+  <div class="result-row">
+    <div class="label">entropy (hex)</div>
+    <div class="mono-box" id="entropy">—</div>
+  </div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">5</span> Convert the entropy hex to binary</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">The 16 entropy bytes from Step 4, shown in hex and binary.</p>
+  <div class="byte-grid" id="byteGrid"></div>
+  <div class="result-row">
+    <div class="label">entropy (binary)</div>
+    <div class="bit-block" id="entBitBlock" style="background:#0f172a;padding:0.75rem 1rem;border-radius:6px;border:1px solid var(--border);"></div>
+  </div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">6</span> Calculate the checksum</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">
+    Hash the <em>16 raw entropy bytes</em> (not the hex text) and keep only the first 4 bits of that hash.
+  </p>
+  <div class="note" style="margin-bottom:0.75rem;">
+    Input mode: <strong style="color:#86efac">RAW BYTES</strong> ·
+    <code>SHA-256( 16 entropy bytes )</code> — <em>not</em> the hex string as text<br>
+    Same as: <code>hashlib.sha256(bytes.fromhex(entropy_hex)).digest()</code>
+  </div>
+  <div class="group-label">1. Input = the same 16 raw entropy bytes (hex shown for reading only)</div>
+  <div class="byte-grid" id="csInputGrid"></div>
+  <div class="group-label" style="margin-top:0.75rem;">2. SHA-256 of those raw bytes → full 32-byte digest</div>
+  <div class="mono-box" id="csFullHash" style="font-size:0.78rem;"></div>
+  <div class="group-label" style="margin-top:0.75rem;">3. Take only the first byte of that digest</div>
+  <div class="byte-grid" id="csByteGrid"></div>
+  <div class="group-label" style="margin-top:0.75rem;">4. Keep only the top 4 bits of that first byte</div>
+  <div id="csTruncateExplain" style="font-size:0.82rem;color:var(--muted);margin:0.35rem 0;"></div>
+  <div class="bit-block" id="csBitBlock" style="background:#0f172a;padding:0.5rem 0.75rem;border-radius:6px;border:1px solid var(--border);"></div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">7</span> Append the checksum to the entropy binary</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">128 entropy bits + 4 checksum bits. Checksum bits highlighted in pink.</p>
+  <div class="bit-block" id="fullBitBlock" style="background:#0f172a;padding:0.75rem 1rem;border-radius:6px;border:1px solid var(--border);"></div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">8</span> Partition into 12 groups</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">Each group will become a word in the seed phrase.</p>
+  <div class="partition-row" id="partitionRow"></div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">9</span> Convert the binary to decimal</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">Each 11-bit group is an integer from 0 to 2047 since 2^11 = 2048.</p>
+  <div class="eleven-grid" id="decimalGrid"></div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">10</span> Lookup the words from the BIP-39 wordlist</h2>
+  <p style="font-size:0.9rem;color:var(--muted);">Each integer is the (0-based) index for the standard 2048-word English list (0 = abandon … 2047 = zoo).</p>
+  <div class="eleven-grid" id="elevenGrid"></div>
+</div>
+<div class="arrow">↓</div>
+
+<div class="card">
+  <h2><span class="step-num">11</span> Final 12-word mnemonic</h2>
+  <div class="words" id="words"></div>
+  
+</div>
+
+<div class="note warn">This page is for education and verification of the algorithm only.</div>
+
+<footer>
+  Algorithm matches SeedSigner <code>generate_mnemonic_from_dice()</code> —
+  SHA-256 of the digit string, then first 16 bytes, then standard BIP-39.<br>
+  Compatible with Ian Coleman (Base 10 / Hex mode) and bitcoiner.guide/seed.<br>
+  Official test vector: rolls <code>65515223131652132161133154444123616466443112153441</code> →
+  <code>hole luggage safe present express tragic orbit shed switch metal identify path</code>
+</footer>
+
+<script>
+const EXAMPLE = "65515223131652132161133154444123616466443112153441";
+const WORDLIST = `abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual adapt add addict address adjust admit adult advance advice aerobic affair afford afraid again age agent agree ahead aim air airport aisle alarm album alcohol alert alien all alley allow almost alone alpha already also alter always amateur amazing among amount amused analyst anchor ancient anger angle angry animal ankle announce annual another answer antenna antique anxiety any apart apology appear apple approve april arch arctic area arena argue arm armed armor army around arrange arrest arrive arrow art artefact artist artwork ask aspect assault asset assist assume asthma athlete atom attack attend attitude attract auction audit august aunt author auto autumn average avocado avoid awake aware away awesome awful awkward axis baby bachelor bacon badge bag balance balcony ball bamboo banana banner bar barely bargain barrel base basic basket battle beach bean beauty because become beef before begin behave behind believe below belt bench benefit best betray better between beyond bicycle bid bike bind biology bird birth bitter black blade blame blanket blast bleak bless blind blood blossom blouse blue blur blush board boat body boil bomb bone bonus book boost border boring borrow boss bottom bounce box boy bracket brain brand brass brave bread breeze brick bridge brief bright bring brisk broccoli broken bronze broom brother brown brush bubble buddy budget buffalo build bulb bulk bullet bundle bunker burden burger burst bus business busy butter buyer buzz cabbage cabin cable cactus cage cake call calm camera camp can canal cancel candy cannon canoe canvas canyon capable capital captain car carbon card cargo carpet carry cart case cash casino castle casual cat catalog catch category cattle caught cause caution cave ceiling celery cement census century cereal certain chair chalk champion change chaos chapter charge chase chat cheap check cheese chef cherry chest chicken chief child chimney choice choose chronic chuckle chunk churn cigar cinnamon circle citizen city civil claim clap clarify claw clay clean clerk clever click client cliff climb clinic clip clock clog close cloth cloud clown club clump cluster clutch coach coast coconut code coffee coil coin collect color column combine come comfort comic common company concert conduct confirm congress connect consider control convince cook cool copper copy coral core corn correct cost cotton couch country couple course cousin cover coyote crack cradle craft cram crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop cross crouch crowd crucial cruel cruise crumble crunch crush cry crystal cube culture cup cupboard curious current curtain curve cushion custom cute cycle dad damage damp dance danger daring dash daughter dawn day deal debate debris decade december decide decline decorate decrease deer defense define defy degree delay deliver demand demise denial dentist deny depart depend deposit depth deputy derive describe desert design desk despair destroy detail detect develop device devote diagram dial diamond diary dice diesel diet differ digital dignity dilemma dinner dinosaur direct dirt disagree discover disease dish dismiss disorder display distance divert divide divorce dizzy doctor document dog doll dolphin domain donate donkey donor door dose double dove draft dragon drama drastic draw dream dress drift drill drink drip drive drop drum dry duck dumb dune during dust dutch duty dwarf dynamic eager eagle early earn earth easily east easy echo ecology economy edge edit educate effort egg eight either elbow elder electric elegant element elephant elevator elite else embark embody embrace emerge emotion employ empower empty enable enact end endless endorse enemy energy enforce engage engine enhance enjoy enlist enough enrich enroll ensure enter entire entry envelope episode equal equip era erase erode erosion error erupt escape essay essence estate eternal ethics evidence evil evoke evolve exact example excess exchange excite exclude excuse execute exercise exhaust exhibit exile exist exit exotic expand expect expire explain expose express extend extra eye eyebrow fabric face faculty fade faint faith fall false fame family famous fan fancy fantasy farm fashion fat fatal father fatigue fault favorite feature february federal fee feed feel female fence festival fetch fever few fiber fiction field figure file film filter final find fine finger finish fire firm first fiscal fish fit fitness fix flag flame flash flat flavor flee flight flip float flock floor flower fluid flush fly foam focus fog foil fold follow food foot force forest forget fork fortune forum forward fossil foster found fox fragile frame frequent fresh friend fringe frog front frost frown frozen fruit fuel fun funny furnace fury future gadget gain galaxy gallery game gap garage garbage garden garlic garment gas gasp gate gather gauge gaze general genius genre gentle genuine gesture ghost giant gift giggle ginger giraffe girl give glad glance glare glass glide glimpse globe gloom glory glove glow glue goat goddess gold good goose gorilla gospel gossip govern gown grab grace grain grant grape grass gravity great green grid grief grit grocery group grow grunt guard guess guide guilt guitar gun gym habit hair half hammer hamster hand happy harbor hard harsh harvest hat have hawk hazard head health heart heavy hedgehog height hello helmet help hen hero hidden high hill hint hip hire history hobby hockey hold hole holiday hollow home honey hood hope horn horror horse hospital host hotel hour hover hub huge human humble humor hundred hungry hunt hurdle hurry hurt husband hybrid ice icon idea identify idle ignore ill illegal illness image imitate immense immune impact impose improve impulse inch include income increase index indicate indoor industry infant inflict inform inhale inherit initial inject injury inmate inner innocent input inquiry insane insect inside inspire install intact interest into invest invite involve iron island isolate issue item ivory jacket jaguar jar jazz jealous jeans jelly jewel job join joke journey joy judge juice jump jungle junior junk just kangaroo keen keep ketchup key kick kid kidney kind kingdom kiss kit kitchen kite kitten kiwi knee knife knock know lab label labor ladder lady lake lamp language laptop large later latin laugh laundry lava law lawn lawsuit layer lazy leader leaf learn leave lecture left leg legal legend leisure lemon lend length lens leopard lesson letter level liar liberty library license life lift light like limb limit link lion liquid list little live lizard load loan lobster local lock logic lonely long loop lottery loud lounge love loyal lucky luggage lumber lunar lunch luxury lyrics machine mad magic magnet maid mail main major make mammal man manage mandate mango mansion manual maple marble march margin marine market marriage mask mass master match material math matrix matter maximum maze meadow mean measure meat mechanic medal media melody melt member memory mention menu mercy merge merit merry mesh message metal method middle midnight milk million mimic mind minimum minor minute miracle mirror misery miss mistake mix mixed mixture mobile model modify mom moment monitor monkey monster month moon moral more morning mosquito mother motion motor mountain mouse move movie much muffin mule multiply muscle museum mushroom music must mutual myself mystery myth naive name napkin narrow nasty nation nature near neck need negative neglect neither nephew nerve nest net network neutral never news next nice night noble noise nominee noodle normal north nose notable note nothing notice novel now nuclear number nurse nut oak obey object oblige obscure observe obtain obvious occur ocean october odor off offer office often oil okay old olive olympic omit once one onion online only open opera opinion oppose option orange orbit orchard order ordinary organ orient original orphan ostrich other outdoor outer output outside oval oven over own owner oxygen oyster ozone pact paddle page pair palace palm panda panel panic panther paper parade parent park parrot party pass patch path patient patrol pattern pause pave payment peace peanut pear peasant pelican pen penalty pencil people pepper perfect permit person pet phone photo phrase physical piano picnic picture piece pig pigeon pill pilot pink pioneer pipe pistol pitch pizza place planet plastic plate play please pledge pluck plug plunge poem poet point polar pole police pond pony pool popular portion position possible post potato pottery poverty powder power practice praise predict prefer prepare present pretty prevent price pride primary print priority prison private prize problem process produce profit program project promote proof property prosper protect proud provide public pudding pull pulp pulse pumpkin punch pupil puppy purchase purity purpose purse push put puzzle pyramid quality quantum quarter question quick quit quiz quote rabbit raccoon race rack radar radio rail rain raise rally ramp ranch random range rapid rare rate rather raven raw razor ready real reason rebel rebuild recall receive recipe record recycle reduce reflect reform refuse region regret regular reject relax release relief rely remain remember remind remove render renew rent reopen repair repeat replace report require rescue resemble resist resource response result retire retreat return reunion reveal review reward rhythm rib ribbon rice rich ride ridge rifle right rigid ring riot ripple risk ritual rival river road roast robot robust rocket romance roof rookie room rose rotate rough round route royal rubber rude rug rule run runway rural sad saddle sadness safe sail salad salmon salon salt salute same sample sand satisfy satoshi sauce sausage save say scale scan scare scatter scene scheme school science scissors scorpion scout scrap screen script scrub sea search season seat second secret section security seed seek segment select sell seminar senior sense sentence series service session settle setup seven shadow shaft shallow share shed shell sheriff shield shift shine ship shiver shock shoe shoot shop short shoulder shove shrimp shrug shuffle shy sibling sick side siege sight sign silent silk silly silver similar simple since sing siren sister situate six size skate sketch ski skill skin skirt skull slab slam sleep slender slice slide slight slim slogan slot slow slush small smart smile smoke smooth snack snake snap sniff snow soap soccer social sock soda soft solar soldier solid solution solve someone song soon sorry sort soul sound soup source south space spare spatial spawn speak special speed spell spend sphere spice spider spike spin spirit split spoil sponsor spoon sport spot spray spread spring spy square squeeze squirrel stable stadium staff stage stairs stamp stand start state stay steak steel stem step stereo stick still sting stock stomach stone stool story stove strategy street strike strong struggle student stuff stumble style subject submit subway success such sudden suffer sugar suggest suit summer sun sunny sunset super supply supreme sure surface surge surprise surround survey suspect sustain swallow swamp swap swarm swear sweet swift swim swing switch sword symbol symptom syrup system table tackle tag tail talent talk tank tape target task taste tattoo taxi teach team tell ten tenant tennis tent term test text thank that theme then theory there they thing this thought three thrive throw thumb thunder ticket tide tiger tilt timber time tiny tip tired tissue title toast tobacco today toddler toe together toilet token tomato tomorrow tone tongue tonight tool tooth top topic topple torch tornado tortoise toss total tourist toward tower town toy track trade traffic tragic train transfer trap trash travel tray treat tree trend trial tribe trick trigger trim trip trophy trouble truck true truly trumpet trust truth try tube tuition tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown unlock until unusual unveil update upgrade uphold upon upper upset urban urge usage use used useful useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle velvet vendor venture venue verb verify version very vessel veteran viable vibrant vicious victory video view village vintage violin virtual virus visa visit visual vital vivid vocal voice void volcano volume vote voyage wage wagon wait walk wall walnut want warfare warm warrior wash wasp waste water wave way wealth weapon wear weasel weather web wedding weekend weird welcome west wet whale what wheat wheel when where whip whisper wide width wife wild will win window wine wing wink winner winter wire wisdom wise wish witness wolf woman wonder wood wool word work world worry worth wrap wreck wrestle wrist write wrong yard year yellow you young youth zebra zero zone zoo`.split(' ');
+
+const grid = document.getElementById('diceGrid');
+for (let i = 0; i < 50; i++) {
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.maxLength = 1;
+  inp.inputMode = 'numeric';
+  inp.value = EXAMPLE[i] || '';
+  inp.addEventListener('input', onRollChange);
+  inp.addEventListener('keydown', (e) => {
+    if (!((e.key >= '1' && e.key <= '6') || ['Backspace','Delete','Tab','ArrowLeft','ArrowRight'].includes(e.key))) {
+      e.preventDefault();
+    }
+  });
+  grid.appendChild(inp);
+}
+
+function getRolls() {
+  return Array.from(grid.querySelectorAll('input')).map(el => el.value.trim());
+}
+
+function clearOutputs() {
+  ['fullHash','entropy','csFullHash'].forEach(id => document.getElementById(id).textContent = '—');
+  ['words','byteGrid','entBitBlock','csInputGrid','csByteGrid','csTruncateExplain','csBitBlock','fullBitBlock','partitionRow','decimalGrid','elevenGrid'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+}
+
+function onRollChange() {
+  const rolls = getRolls();
+  let valid = true;
+  rolls.forEach((r, i) => {
+    const el = grid.children[i];
+    if (r && !/^[1-6]$/.test(r)) { el.classList.add('invalid'); valid = false; }
+    else el.classList.remove('invalid');
+  });
+  const str = rolls.join('');
+  document.getElementById('rollString').textContent = str || '—';
+  document.getElementById('rollLen').textContent = str.length;
+  const status = document.getElementById('rollStatus');
+  if (str.length === 50 && valid && rolls.every(r => r)) {
+    status.textContent = '50 valid rolls';
+    status.className = 'status ok';
+    computeHash(str);
+  } else {
+    status.textContent = str.length + '/50';
+    status.className = 'status ' + (str.length === 50 ? 'bad' : '');
+    clearOutputs();
+  }
+}
+
+async function entropyToMnemonicAsync(entropyBytes) {
+  const hashBuffer = await crypto.subtle.digest('SHA-256', entropyBytes);
+  const hashArray = new Uint8Array(hashBuffer);
+  const csFirstByte = hashArray[0];
+  const csFullHashHex = Array.from(hashArray).map(b => b.toString(16).padStart(2, '0')).join('');
+  let entBits = '';
+  for (let i = 0; i < 16; i++) entBits += entropyBytes[i].toString(2).padStart(8, '0');
+  const csBits = (csFirstByte >> 4).toString(2).padStart(4, '0');
+  const bits = entBits + csBits;
+  const words = [], details = [];
+  for (let i = 0; i < 12; i++) {
+    const slice = bits.slice(i * 11, (i + 1) * 11);
+    const idx = parseInt(slice, 2);
+    words.push(WORDLIST[idx]);
+    details.push({ slice, idx, word: WORDLIST[idx] });
+  }
+  return { words, entBits, csBits, details, entropyBytes, csFirstByte, csFullHashHex };
+}
+
+async function computeHash(str) {
+  const data = new TextEncoder().encode(str);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  document.getElementById('fullHash').textContent = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  const entropyBytes = new Uint8Array(hashArray.slice(0, 16));
+  document.getElementById('entropy').textContent = Array.from(entropyBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  renderWords(await entropyToMnemonicAsync(entropyBytes));
+}
+
+function colorBits(bitStr, isCs) {
+  return bitStr.split('').map(b => isCs ? '<span class="csbit">' + b + '</span>' : b).join('');
+}
+function colorBitsByByte(bitStr) {
+  let out = '';
+  for (let i = 0; i < bitStr.length; i++) {
+    const cls = (Math.floor(i / 8) % 2 === 0) ? 'bit-a' : 'bit-b';
+    out += '<span class="' + cls + '">' + bitStr[i] + '</span>';
+  }
+  return out;
+}
+
+function renderWords(result) {
+  const { words, entBits, csBits, details, entropyBytes, csFirstByte, csFullHashHex } = result;
+  const container = document.getElementById('words');
+  container.innerHTML = '';
+  words.forEach((w, i) => {
+    const span = document.createElement('div');
+    span.className = 'word';
+    span.innerHTML = '<span>' + (i + 1) + '</span>' + w;
+    container.appendChild(span);
+  });
+
+  const byteGrid = document.getElementById('byteGrid');
+  byteGrid.innerHTML = '';
+  for (let i = 0; i < 16; i++) {
+    const b = entropyBytes[i];
+    const cell = document.createElement('div');
+    cell.className = 'byte-cell ' + (i % 2 === 0 ? 'byte-a' : 'byte-b');
+    cell.innerHTML = '<span class="hex">' + b.toString(16).padStart(2,'0') + '</span><span class="bin">' + b.toString(2).padStart(8,'0') + '</span>';
+    byteGrid.appendChild(cell);
+  }
+  document.getElementById('entBitBlock').innerHTML = colorBitsByByte(entBits);
+
+  const csInput = document.getElementById('csInputGrid');
+  csInput.innerHTML = '';
+  for (let i = 0; i < 16; i++) {
+    const b = entropyBytes[i];
+    const cell = document.createElement('div');
+    cell.className = 'byte-cell ' + (i % 2 === 0 ? 'byte-a' : 'byte-b');
+    cell.innerHTML = '<span class="hex">' + b.toString(16).padStart(2,'0') + '</span><span class="bin">' + b.toString(2).padStart(8,'0') + '</span>';
+    csInput.appendChild(cell);
+  }
+  document.getElementById('csFullHash').textContent = csFullHashHex;
+
+  const csGrid = document.getElementById('csByteGrid');
+  csGrid.innerHTML = '';
+  const csCell = document.createElement('div');
+  csCell.className = 'byte-cell cs-highlight';
+  csCell.innerHTML = '<span class="hex">' + csFirstByte.toString(16).padStart(2,'0') + '</span><span class="bin">' + csFirstByte.toString(2).padStart(8,'0') + '</span>';
+  csGrid.appendChild(csCell);
+
+  const bin8 = csFirstByte.toString(2).padStart(8, '0');
+  document.getElementById('csTruncateExplain').innerHTML =
+    'First byte binary: <code style="color:#e9d5ff">' + bin8 + '</code> = ' +
+    '<code style="color:#f0abfc;background:#4c1d95;padding:0 3px;border-radius:3px">' + bin8.slice(0,4) + '</code>' +
+    '<code style="color:#64748b">' + bin8.slice(4) + '</code>' +
+    ' → keep <code style="color:#f0abfc">' + bin8.slice(0,4) + '</code>, discard the lower nibble.';
+  document.getElementById('csBitBlock').innerHTML = colorBits(csBits, true);
+  document.getElementById('fullBitBlock').innerHTML = colorBitsByByte(entBits) + colorBits(csBits, true);
+
+  const partRow = document.getElementById('partitionRow');
+  partRow.innerHTML = '';
+  const fullBits = entBits + csBits;
+  for (let g = 0; g < 12; g++) {
+    const start = g * 11;
+    const slice = fullBits.slice(start, start + 11);
+    const box = document.createElement('div');
+    box.className = 'bit-group';
+    let inner = '<div class="obracket"></div><span class="gnum">' + (g + 1) + '</span>';
+    for (let i = 0; i < 11; i++) {
+      const globalIdx = start + i;
+      const bit = slice[i];
+      if (globalIdx >= 128) inner += '<span class="csbit">' + bit + '</span>';
+      else {
+        const cls = (Math.floor(globalIdx / 8) % 2 === 0) ? 'bit-a' : 'bit-b';
+        inner += '<span class="' + cls + '">' + bit + '</span>';
+      }
+    }
+    box.innerHTML = inner;
+    partRow.appendChild(box);
+  }
+
+  const decGrid = document.getElementById('decimalGrid');
+  decGrid.innerHTML = '';
+  details.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'eleven-card';
+    card.innerHTML = '<div class="num">Group ' + (i+1) + '</div><div class="bits">' + d.slice + '</div><div><span class="eq">= </span><span class="idx">' + d.idx + '</span></div>';
+    decGrid.appendChild(card);
+  });
+
+  const eleven = document.getElementById('elevenGrid');
+  eleven.innerHTML = '';
+  details.forEach((d) => {
+    const card = document.createElement('div');
+    card.className = 'eleven-card';
+    card.innerHTML = '<div class="num">Index <span class="idx">' + d.idx + '</span></div><div class="w">' + d.word + '</div>';
+    eleven.appendChild(card);
+  });
+}
+
+function resetExample() {
+  Array.from(grid.children).forEach((el, i) => { el.value = EXAMPLE[i] || ''; el.classList.remove('invalid'); });
+  onRollChange();
+}
+function randomize() {
+  Array.from(grid.children).forEach(el => { el.value = String(Math.floor(Math.random() * 6) + 1); el.classList.remove('invalid'); });
+  onRollChange();
+}
+function clearAll() {
+  Array.from(grid.children).forEach(el => { el.value = ''; el.classList.remove('invalid'); });
+  onRollChange();
+}
+onRollChange();
+</script>
+</body>
+</html>
